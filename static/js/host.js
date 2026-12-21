@@ -421,9 +421,19 @@
   }
 
   function renderBoard() {
-    // Build a lookup of asked tiles
-    const asked = new Set(state.asked.map(a => `${a[0]}|${a[1]}`));
+    // The layout is fixed for the room. Replacing tiles replays their entrance animation.
+    if (!boardGrid.firstElementChild) buildBoard();
 
+    const asked = new Set(state.asked.map(a => `${a[0]}|${a[1]}`));
+    const canPick = state.phase === 'board' && state.screens_ready;
+    boardGrid.querySelectorAll('.tile[data-cat]').forEach(button => {
+      const isAsked = asked.has(`${button.dataset.cat}|${button.dataset.pts}`);
+      button.classList.toggle('asked', isAsked);
+      button.disabled = isAsked || !canPick;
+    });
+  }
+
+  function buildBoard() {
     // Group questions by category, sort by points
     const byCat = {};
     state.tiles.forEach(t => {
@@ -449,14 +459,13 @@
         if (!tile) {
           html += `<button class="tile" disabled${delay}></button>`;
         } else {
-          const isAsked = asked.has(`${tile.category}|${tile.points}`);
-          html += `<button class="tile ${isAsked ? 'asked' : ''}" data-cat="${escapeAttr(tile.category)}" data-pts="${tile.points}" ${isAsked || state.phase !== 'board' || !state.screens_ready ? 'disabled' : ''}${delay}>${tile.points}</button>`;
+          html += `<button class="tile" data-cat="${escapeAttr(tile.category)}" data-pts="${tile.points}"${delay}>${tile.points}</button>`;
         }
       }
       html += '</div>';
     });
     boardGrid.innerHTML = html;
-    boardGrid.querySelectorAll('.tile').forEach(b => {
+    boardGrid.querySelectorAll('.tile[data-cat]').forEach(b => {
       b.addEventListener('click', () => {
         socket.emit('host:pick_question', {
           code,
