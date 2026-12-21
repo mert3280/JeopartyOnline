@@ -9,24 +9,30 @@
   const modeSelect = document.getElementById('mode-select');
   const stealSettings = document.getElementById('steal-settings');
   const stealDecrease = document.getElementById('steal-decrease');
+  const stealPenalty = document.getElementById('steal-penalty');
   const stealOpportunities = document.getElementById('steal-opportunities');
+  const stealInputs = [stealDecrease, stealPenalty, stealOpportunities];
+  const example = document.getElementById('steal-example');
 
   function updateMode() {
     const steal = modeSelect.value === 'steal';
     stealSettings.hidden = !steal;
-    stealDecrease.disabled = stealOpportunities.disabled = !steal;
+    for (const input of stealInputs) input.disabled = !steal;
     document.getElementById('mode-hint').textContent = steal
       ? 'Teams can steal after a wrong answer. Two connected host screens are required.'
       : 'Correct answers earn full points. Wrong answers subtract the question value.';
-    const decrease = Number(stealDecrease.value);
-    const opportunities = Number(stealOpportunities.value);
-    const values = Array.from({ length: Math.min(15, Math.max(1, opportunities + 1)) },
-      (_, i) => Math.floor(100 * Math.max(0, 100 - i * decrease) / 100));
-    document.getElementById('steal-example').textContent = `For a 100 point question: ${values.join(' → ')} points. Values stop at zero; fractional points round down.`;
+    if (!steal || stealInputs.some(input => !input.validity.valid)) {
+      example.textContent = '';
+      return;
+    }
+    const values = Array.from({ length: stealOpportunities.valueAsNumber + 1 },
+      (_, i) => Math.max(0, 100 - i * stealDecrease.valueAsNumber));
+    const losses = values.map(value => Math.floor(value * stealPenalty.valueAsNumber / 100));
+    const penalties = losses.map(loss => loss ? `−${loss}` : '0');
+    example.textContent = `100-point question · Correct ${values.join(' → ')} · Wrong ${penalties.join(' → ')}. Penalties round down to whole points.`;
   }
   modeSelect.addEventListener('change', updateMode);
-  stealDecrease.addEventListener('input', updateMode);
-  stealOpportunities.addEventListener('input', updateMode);
+  for (const input of stealInputs) input.addEventListener('input', updateMode);
   updateMode();
 
   let sets = [];
@@ -105,8 +111,11 @@
           theme: selectedTheme,
           cookies_enabled: cookiesInput.checked,
           game_mode: modeSelect.value,
-          steal_decrease: Number(stealDecrease.value),
-          steal_opportunities: Number(stealOpportunities.value),
+          ...(modeSelect.value === 'steal' && {
+            steal_decrease: stealDecrease.valueAsNumber,
+            steal_penalty: stealPenalty.valueAsNumber,
+            steal_opportunities: stealOpportunities.valueAsNumber,
+          }),
         }),
       });
       const data = await res.json();

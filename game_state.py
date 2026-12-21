@@ -75,6 +75,7 @@ class GameRoom:
     cookies_enabled: bool = True  # lobby cookie mini-game and its rewards
     game_mode: str = "subtraction"
     steal_decrease: int = 25  # percentage of the original value per steal
+    steal_penalty: int = 50  # percentage of the current value lost on a wrong answer
     steal_opportunities: int = 2  # additional attempts after the first team
     judge_token: str = field(default_factory=lambda: secrets.token_urlsafe(24))
     judge_sid: str | None = None
@@ -118,6 +119,7 @@ class GameRoom:
             }
             # Subtraction reveals publicly; Steal remains private in every phase.
             current["available_points"] = self.available_points()
+            current["wrong_points"] = self.wrong_points()
             current["attempted_teams"] = list(self.current.get("attempted_teams", []))
             current["steals_used"] = self.current.get("steals_used", 0)
             current["buzz_deadline"] = self.current.get("buzz_deadline")
@@ -137,6 +139,7 @@ class GameRoom:
             "cookies_enabled": self.cookies_enabled,
             "game_mode": self.game_mode,
             "steal_decrease": self.steal_decrease,
+            "steal_penalty": self.steal_penalty,
             "steal_opportunities": self.steal_opportunities,
             "host_connected": self.host_sid is not None,
             "judge_connected": self.judge_sid is not None,
@@ -184,6 +187,14 @@ class GameRoom:
             return 0
         percentage = 100 - self.steal_decrease * self.current.get("steals_used", 0)
         return self.current["points"] * max(0, percentage) // 100
+
+    def wrong_points(self):
+        """Points lost for this attempt, before reducing the value for a steal."""
+        if not self.current:
+            return 0
+        if self.game_mode == "steal":
+            return self.available_points() * self.steal_penalty // 100
+        return self.current["points"]
 
     def _tiles(self):
         """Flat list of {category, points, asked} for the board grid."""
@@ -243,7 +254,8 @@ class GameRegistry:
         self.sid_to_judge: dict[str, str] = {}
 
     def create(self, *, question_set, set_name, categories, questions, teams=(), question_time, theme="classic",
-               cookies_enabled=True, game_mode="subtraction", steal_decrease=25, steal_opportunities=2):
+               cookies_enabled=True, game_mode="subtraction", steal_decrease=25, steal_opportunities=2,
+               steal_penalty=50):
         code = _new_code(self.games)
         team_color_ids = _assign_team_colors(len(teams))
         room = GameRoom(
@@ -262,6 +274,7 @@ class GameRegistry:
             cookies_enabled=cookies_enabled,
             game_mode=game_mode,
             steal_decrease=steal_decrease,
+            steal_penalty=steal_penalty,
             steal_opportunities=steal_opportunities,
         )
         room.picking_team = room.teams[0]["name"] if room.teams else None

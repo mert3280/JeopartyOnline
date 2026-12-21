@@ -537,7 +537,7 @@
     const status = document.getElementById('steal-status');
     status.hidden = !steal;
     status.textContent = !state.screens_ready ? 'Play paused: reconnect the private host screen.'
-      : `Judge answers on the private host screen. Steals used: ${cur.steals_used}/${state.steal_opportunities}. Teams attempted: ${cur.attempted_teams.join(', ') || 'none'}.`;
+      : `Wrong answer costs ${cur.wrong_points} pts. Judge on the private screen. Steals used: ${cur.steals_used}/${state.steal_opportunities}. Teams attempted: ${cur.attempted_teams.join(', ') || 'none'}.`;
   }
 
   function startTimer() {

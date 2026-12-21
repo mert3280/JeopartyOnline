@@ -68,6 +68,7 @@ class StealTests(unittest.TestCase):
         self.judge.emit("host:judge", {"code": self.code, "correct": correct})
 
     def test_default_values_and_both_screens_required(self):
+        self.assertEqual(self.room.steal_penalty, 50)
         self.assertEqual((self.room.steal_decrease, self.room.steal_opportunities), (25, 2))
         self.board.emit("host:start_game", {"code": self.code})
         self.assertEqual(self.room.phase, "lobby")
@@ -87,7 +88,7 @@ class StealTests(unittest.TestCase):
                 for previous in range(attempt):
                     self.buzz(previous)
                     self.judge_answer(False)
-                    self.assertEqual(self.room.teams[previous]["score"], 0)
+                    self.assertEqual(self.room.teams[previous]["score"], (-50, -37)[previous])
                 self.assertEqual(self.room.available_points(), expected)
                 self.buzz(attempt)
                 self.judge_answer(True)
@@ -115,17 +116,43 @@ class StealTests(unittest.TestCase):
         self.buzz(1)
         self.assertEqual(self.room.current["buzzed_team"], "B")
 
-    def test_opportunities_exhaust_without_penalty(self):
+    def test_every_wrong_attempt_costs_current_penalty_including_last(self):
         self.pair()
         self.pick()
-        for i in range(3):
+        for i, loss in enumerate((50, 37, 25)):
+            self.assertEqual(self.room.judge_state()["current"]["wrong_points"], loss)
+            self.assertEqual(self.room.public_state()["current"]["wrong_points"], loss)
             self.buzz(i)
             self.judge_answer(False)
+            self.judge_answer(False)  # duplicate before another buzz
+            self.assertEqual(self.room.teams[i]["score"], -loss)
         self.assertEqual(self.room.phase, "board")
         self.assertTrue(self.room.asked)
-        self.assertEqual([team["score"] for team in self.room.teams], [0, 0, 0, 0])
+        self.assertEqual([team["score"] for team in self.room.teams], [-50, -37, -25, 0])
         self.buzz(3)
         self.assertEqual(self.room.phase, "board")
+
+    def test_custom_penalty_and_decrease_are_independent(self):
+        self.create(steal_penalty=33, steal_decrease=15)
+        self.pair()
+        self.pick(300)
+        for i in range(2):
+            self.buzz(i)
+            self.judge_answer(False)
+        self.buzz(2)
+        self.judge_answer(True)
+        self.assertEqual([team["score"] for team in self.room.teams], [-99, -84, 210, 0])
+
+    def test_penalty_limits_and_zero_value(self):
+        for percent in (0, 100):
+            with self.subTest(percent=percent):
+                self.create(steal_penalty=percent, steal_decrease=100)
+                self.pair()
+                self.pick()
+                for i in range(2):
+                    self.buzz(i)
+                    self.judge_answer(False)
+                self.assertEqual([team["score"] for team in self.room.teams], [-percent, 0, 0, 0])
 
     def test_finish_when_no_eligible_teams_remain(self):
         self.pair()
@@ -157,6 +184,7 @@ class StealTests(unittest.TestCase):
         self.buzz(0)
         self.judge_answer(False)
         self.assertEqual(self.room.phase, "board")
+        self.assertEqual(self.room.teams[0]["score"], -50)
 
     def test_answers_only_sent_to_approved_judge_in_every_phase(self):
         pending = self.client()
@@ -191,6 +219,7 @@ class StealTests(unittest.TestCase):
         self.buzz(0)
         for client in (self.board, *self.players):
             client.emit("host:judge", {"code": self.code, "correct": True})
+            client.emit("host:judge", {"code": self.code, "correct": False})
         self.assertEqual(self.room.teams[0]["score"], 0)
         self.board.emit("host:reveal_answer", {"code": self.code})
         self.board.emit("host:next", {"code": self.code})
@@ -243,7 +272,7 @@ class StealTests(unittest.TestCase):
         self.buzz(0)
         self.board.emit("host:skip_question", {"code": self.code})
         self.assertEqual(self.room.phase, "board")
-        self.assertEqual(self.room.teams[0]["score"], 0)
+        self.assertEqual(self.room.teams[0]["score"], -50)
 
     def test_skip_final_tile_ends_game(self):
         self.pair()
@@ -281,6 +310,8 @@ class StealTests(unittest.TestCase):
     def test_invalid_settings_rejected_and_custom_values_persist(self):
         for settings in ({"game_mode": "other"}, {"game_mode": []}, {"steal_decrease": 0},
                          {"steal_decrease": 101}, {"steal_decrease": 2.5}, {"steal_decrease": True},
+                         {"steal_penalty": -1}, {"steal_penalty": 101}, {"steal_penalty": False},
+                         {"steal_penalty": 5.5}, {"steal_penalty": "50"}, {"steal_penalty": None},
                          {"steal_opportunities": -1}, {"steal_opportunities": 15},
                          {"steal_opportunities": "2"}, {"steal_opportunities": None}):
             with self.subTest(settings=settings):

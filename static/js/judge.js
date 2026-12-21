@@ -81,7 +81,7 @@
     const canJudge = state.screens_ready && !!cur.buzzed_team && ['buzzed', 'reveal'].includes(state.phase);
     el('judge-correct').disabled = el('judge-wrong').disabled = !canJudge;
     el('judge-correct').textContent = `Correct +${cur.available_points}`;
-    el('judge-wrong').textContent = 'Wrong · no penalty';
+    el('judge-wrong').textContent = cur.wrong_points ? `Wrong −${cur.wrong_points}` : 'Wrong · no penalty';
     updateTimer();
   });
 

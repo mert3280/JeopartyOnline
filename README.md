@@ -169,14 +169,18 @@ and [finding Render outbound IP ranges](https://render.com/docs/outbound-ip-addr
 Choose a mode in **Create Game**. **Subtraction** keeps the original rules:
 correct answers add the question value and wrong answers subtract it.
 
-**Steal** awards the first team the full value. After a wrong answer, buzzers
-reopen for other teams at a reduced value, with no penalty for the wrong answer.
-Each team can attempt a question only once, including all teammates and rejoined
-players. Defaults are a decrease of **25% of the original value per steal** and
-**2 additional steal opportunities**: a 100 point question pays 100, 75, then 50.
-Create Game lets you choose a decrease of 1–100% and 0–14 additional steals.
-Values stop at zero; fractional points round down. A correct answer, exhausted
-attempts, or no remaining eligible teams closes the question.
+**Steal** awards the current question value for a correct answer. Each wrong
+answer costs the answering team **50% of the current value** by default, rounded
+down to whole points. This includes the last attempt. Set the wrong answer
+penalty to any whole percentage from 0 to 100 in Create Game. Use 0 to disable it.
+
+After a miss, other teams can buzz at a reduced value. The default decrease is
+**25% of the original value** per steal, with **2 additional attempts**.
+On a 100-point question the three attempts pay 100, 75 and 50 for a correct
+answer and cost 50, 37 and 25 for a wrong answer. The value stops at zero.
+Hosts can choose a decrease of 1–100% and 0–14 additional attempts.
+Each team gets one try per question, including teammates and rejoined players.
+The question closes after a correct answer or when no attempts or eligible teams remain.
 
 Steal requires **two connected host screens**:
 

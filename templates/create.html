@@ -60,11 +60,16 @@
           <input id="steal-decrease" class="input" type="number" min="1" max="100" step="1" value="25" required disabled>
         </div>
         <div class="field">
+          <label for="steal-penalty" class="label">Wrong answer penalty (% of current points)</label>
+          <input id="steal-penalty" class="input" type="number" min="0" max="100" step="1" value="50" required disabled aria-describedby="penalty-hint">
+          <p id="penalty-hint" class="hint">Only the team that answered loses points. Enter 0 to turn penalties off.</p>
+        </div>
+        <div class="field">
           <label for="steal-opportunities" class="label">Steal opportunities after the first attempt</label>
           <input id="steal-opportunities" class="input" type="number" min="0" max="14" step="1" value="2" required disabled>
         </div>
         <p id="steal-example" class="hint" aria-live="polite"></p>
-        <p class="hint">Requires two connected screens: the game board and a private host/judge screen. Scan the lobby QR, choose Host (judge), then approve its pairing code on the board. Only the judge sees answers. Wrong answers never lose points, and each team gets one attempt per question.</p>
+        <p class="hint">Scan the lobby QR, choose Host (judge), then approve the pairing code on the board. Only the judge sees answers. Each team gets one attempt per question.</p>
       </div>
 
       <div class="field">
