@@ -73,14 +73,13 @@
       return;
     }
     el('judge-category').textContent = cur.category;
-    el('time-up').hidden = state.phase !== 'reveal' || !cur.buzzed_team;
     el('judge-points').textContent = `${cur.available_points} pts · original ${cur.points}`;
     el('judge-clue').textContent = cur.question;
     el('judge-answer').textContent = `Answer: ${cur.answer}`;
     el('judge-attempt').textContent = `Steals used: ${cur.steals_used}/${state.steal_opportunities}. Teams attempted: ${cur.attempted_teams.join(', ') || 'none'}.`;
-    el('judge-buzz').textContent = cur.buzzed_team
-      ? `${cur.buzzed_team} is answering${state.phase === 'reveal' ? ' — time is up; judge their answer.' : '.'}`
-      : 'Buzzers open. Waiting for a team…';
+    el('judge-buzz').textContent = !cur.buzzed_team ? 'Buzzers open. Waiting for a team…'
+      : state.phase === 'reveal' ? `Judge the answer from ${cur.buzzed_team}.`
+      : `${cur.buzzed_team} is answering.`;
     const canJudge = state.screens_ready && !!cur.buzzed_team && ['buzzed', 'reveal'].includes(state.phase);
     el('judge-correct').disabled = el('judge-wrong').disabled = !canJudge;
     el('judge-correct').textContent = `Correct +${cur.available_points}`;
@@ -99,8 +98,15 @@
 
   function updateTimer() {
     const deadline = state?.current?.buzz_deadline;
-    el('judge-timer').textContent = state?.phase === 'buzzed' && deadline
-      ? Math.max(0, Math.ceil((deadline - Date.now()) / 1000)) : '';
+    let label = '';
+    if (state?.phase === 'buzzed' && deadline) {
+      const seconds = Math.ceil((deadline - Date.now()) / 1000);
+      label = seconds > 0 ? String(seconds) : 'Time’s up!';
+    } else if (state?.phase === 'reveal' && state.current?.buzzed_team) {
+      label = 'Time’s up!';
+    }
+    const timer = el('judge-timer');
+    if (timer.textContent !== label) timer.textContent = label;
   }
   setInterval(updateTimer, 100);
   let wakeLock = null;

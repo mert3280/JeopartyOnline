@@ -818,6 +818,7 @@ section:not([hidden]),
 }
 #more-themes .theme-swatch-preview:not([data-theme])::after { display: none; }
 
+#how-to-play,
 #theme-dialog {
   width: min(400px, 94vw);
   padding: 20px;
@@ -827,6 +828,7 @@ section:not([hidden]),
   color: var(--text-strong);
   box-shadow: var(--card-shadow);
 }
+#how-to-play::backdrop,
 #theme-dialog::backdrop { background: rgba(10, 10, 32, 0.6); }
 #theme-title { margin: 0 40px 16px 0; font-family: var(--font-display); }
 #theme-dialog .theme-picker { grid-template-columns: repeat(2, 1fr); }
@@ -845,6 +847,32 @@ section:not([hidden]),
   cursor: pointer;
 }
 #close-themes:hover { background: var(--card-border); }
+
+/* ---------- How to play ---------- */
+
+.landing-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+.landing-actions .btn {
+  padding-inline: 4px;
+  font-size: clamp(0.85rem, 4vw, 1.18rem);
+}
+.create-heading, .help-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.play-header .help-button { margin-left: auto; }
+#how-to-play { width: min(460px, 92vw); text-align: left; }
+.help-heading h2 { margin: 0; font-family: var(--font-display); }
+#how-to-play ol { padding-left: 1.4em; margin-bottom: 0; line-height: 1.45; }
+#how-to-play li + li { margin-top: 10px; }
 
 /* ---------- Host header ---------- */
 
@@ -1132,27 +1160,6 @@ section:not([hidden]),
 @keyframes timer-pulse {
   0%, 100% { transform: scale(1); }
   50%      { transform: scale(1.06); }
-}
-.time-up {
-  width: fit-content;
-  margin: 12px auto;
-  padding: 10px 24px;
-  border: 3px solid #fff;
-  border-radius: 16px;
-  background: #240e22;
-  color: #fff;
-  text-align: center;
-  font: 800 clamp(1rem, 3vw, 1.5rem)/1.2 var(--font-display);
-}
-.time-up strong {
-  display: block;
-  color: #ffda54;
-  font-size: clamp(1.8rem, 7vw, 4rem);
-  text-transform: uppercase;
-  animation: time-up-pulse 850ms ease-in-out infinite;
-}
-@keyframes time-up-pulse {
-  50% { transform: scale(1.1); text-shadow: 0 0 16px #ffac3580; }
 }
 .buzz-info {
   background: linear-gradient(135deg, var(--accent-a), var(--accent-d));
@@ -1634,6 +1641,7 @@ section:not([hidden]),
   background: rgba(255, 255, 255, 0.92);
   color: #1a1a1a;
 }
+.play-question.team-buzzed .q-timer,
 .modal-card.team-buzzed .q-timer {
   background: none;
   -webkit-text-fill-color: currentColor;

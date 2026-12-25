@@ -67,6 +67,21 @@ class StealTests(unittest.TestCase):
     def judge_answer(self, correct):
         self.judge.emit("host:judge", {"code": self.code, "correct": correct})
 
+    def test_landing_code_skips_confirmation_but_qr_keeps_role_selection(self):
+        landing = self.http.get("/")
+        self.assertIn(b'name="role" value="player"', landing.data)
+        manual = self.http.get("/join", query_string={"code": self.code, "role": "player"})
+        self.assertEqual(manual.status_code, 302)
+        self.assertEqual(manual.location, f"/play/{self.code}")
+        player = self.http.get(manual.location)
+        self.assertIn(b'id="name-input"', player.data)
+        self.assertNotIn(b'id="code-input"', player.data)
+
+        qr = self.http.get(f"/join?code={self.code}")
+        self.assertEqual(qr.status_code, 200)
+        self.assertIn(f'value="{self.code}"'.encode(), qr.data)
+        self.assertIn(b'id="join-role"', qr.data)
+
     def test_default_values_and_both_screens_required(self):
         self.assertEqual(self.room.steal_penalty, 50)
         self.assertEqual((self.room.steal_decrease, self.room.steal_opportunities), (25, 2))

@@ -28,6 +28,7 @@
       <span class="header-join-label">Join at <span id="header-join-host"></span></span>
       <span class="header-join-code">{{ code }}</span>
     </div>
+    {% include "_how_to_play.html" %}
     <div class="header-right" id="team-scores"></div>
   </header>
 
@@ -73,7 +74,6 @@
         </div>
         <div id="q-text" class="q-text"></div>
         <div id="q-timer" class="q-timer"></div>
-        {% include "_time_up.html" %}
         <div id="buzz-info" class="buzz-info" hidden></div>
         <div id="q-answer" class="q-answer" hidden></div>
         <div class="q-controls">

@@ -24,11 +24,15 @@
 
     <a class="btn btn-primary btn-large" href="{{ url_for('create_page') }}">Create Game</a>
 
-    <a class="btn btn-secondary btn-large" href="{{ url_for('question_sets_page') }}" style="margin-top: 12px;">Question Sets</a>
+    <div class="landing-actions">
+      <a class="btn btn-secondary btn-large" href="{{ url_for('question_sets_page') }}">Question Sets</a>
+      {% with large_help=true %}{% include "_how_to_play.html" %}{% endwith %}
+    </div>
 
     <div class="divider"><span>or</span></div>
 
     <form action="{{ url_for('join_page') }}" method="get" class="join-form">
+      <input type="hidden" name="role" value="player">
       <label for="code-input" class="label">Have a code?</label>
       <input id="code-input" name="code" type="text" inputmode="numeric" pattern="[0-9]{6}"
              maxlength="6" placeholder="6-digit code" class="input code-input" required>

@@ -493,7 +493,10 @@ def api_host_handoff(code):
 
 @app.route("/join")
 def join_page():
-    return render_template("join.html", prefill=request.args.get("code", ""))
+    code = request.args.get("code", "").strip()
+    if request.args.get("role") == "player" and registry.get(code):
+        return redirect(url_for("play_page", code=code))
+    return render_template("join.html", prefill=code)
 
 
 @app.route("/play/<code>")

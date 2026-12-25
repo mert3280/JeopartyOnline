@@ -1,0 +1,22 @@
+<button type="button" class="btn btn-secondary help-button {{ 'btn-large' if large_help else 'btn-small' }}"
+        aria-haspopup="dialog" aria-controls="how-to-play">How to Play</button>
+<dialog id="how-to-play" aria-labelledby="help-title">
+  <div class="help-heading">
+    <h2 id="help-title">How to Play</h2>
+    <form method="dialog">
+      <button class="btn btn-ghost btn-small" autofocus>Close</button>
+    </form>
+  </div>
+  <ol>
+    <li><strong>Join a team.</strong> Scan the board's QR code or enter the six-digit code on the home page. Enter your name and pick or create a team.</li>
+    <li><strong>Pick a question.</strong> When the board shows your team's turn, tell the host which category and point value you want.</li>
+    <li><strong>Buzz in.</strong> Anyone can tap BUZZ on their phone. The first team to buzz gets to answer out loud before time runs out.</li>
+    <li><strong>Score points.</strong> A correct answer earns the points shown. In Subtraction, a miss costs the question value. In Steal, other teams may get a chance at a lower value. Each team gets one try per question.</li>
+    <li><strong>Win the game.</strong> The team with the most points at the end wins.</li>
+  </ol>
+</dialog>
+<script>
+  document.querySelector('.help-button').addEventListener('click', () => {
+    document.getElementById('how-to-play').showModal();
+  });
+</script>

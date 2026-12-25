@@ -493,7 +493,6 @@
     const cur = state.current;
     if (!cur) return;
     qCategory.textContent = cur.category;
-    document.getElementById('time-up').hidden = state.phase !== 'reveal' || !cur.buzzed_team;
     const steal = state.game_mode === 'steal';
     qPoints.textContent = `${cur.available_points} pts${steal ? ` · original ${cur.points}` : ''}`;
     qText.textContent = cur.question;
@@ -509,7 +508,7 @@
       }
     } else {
       stopTimer();
-      qTimer.textContent = '';
+      qTimer.textContent = state.phase === 'reveal' && cur.buzzed_team ? 'Time’s up!' : '';
       if (state.phase === 'question') timerKey = null;
     }
 
@@ -554,7 +553,7 @@
     const status = document.getElementById('steal-status');
     status.hidden = !steal;
     status.textContent = !state.screens_ready ? 'Play paused: reconnect the private host screen.'
-      : `Wrong answer costs ${cur.wrong_points} pts. Judge on the private screen. Steals used: ${cur.steals_used}/${state.steal_opportunities}. Teams attempted: ${cur.attempted_teams.join(', ') || 'none'}.`;
+      : `Judge on the private screen. Steals used: ${cur.steals_used}/${state.steal_opportunities}. Teams attempted: ${cur.attempted_teams.join(', ') || 'none'}.`;
   }
 
   function startTimer() {
@@ -564,7 +563,7 @@
       const elapsed = Date.now() - timerStartedAt;
       const remaining = Math.max(0, total - elapsed);
       const secs = Math.ceil(remaining / 1000);
-      qTimer.textContent = secs;
+      qTimer.textContent = secs || 'Time’s up!';
       if (remaining <= 0) stopTimer();
     };
     update();
