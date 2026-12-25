@@ -339,7 +339,9 @@
     playQuestion.hidden = false;
     qCat.textContent = cur.category;
     document.getElementById('time-up').hidden = state.phase !== 'reveal' || !cur.buzzed_team;
-    qPts.textContent = `${cur.available_points} pts`;
+    qPts.textContent = state.game_mode === 'steal'
+      ? `${cur.available_points} pts · ${cur.wrong_points ? `−${cur.wrong_points} if wrong` : 'No penalty'}`
+      : `${cur.available_points} pts`;
     qText.textContent = cur.question;
 
     // Question card background takes on buzzed team's color once a team buzzes

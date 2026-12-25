@@ -400,9 +400,12 @@ def api_create():
     if game_mode not in ("steal", "subtraction"):
         return jsonify({"error": "game_mode must be steal or subtraction"}), 400
     steal_decrease = data.get("steal_decrease", 25)
+    steal_penalty = data.get("steal_penalty", 50)
     steal_opportunities = data.get("steal_opportunities", 2)
     if type(steal_decrease) is not int or not 1 <= steal_decrease <= 100:
         return jsonify({"error": "steal_decrease must be a whole percentage between 1 and 100"}), 400
+    if type(steal_penalty) is not int or not 0 <= steal_penalty <= 100:
+        return jsonify({"error": "steal_penalty must be a whole percentage between 0 and 100"}), 400
     if type(steal_opportunities) is not int or not 0 <= steal_opportunities <= 14:
         return jsonify({"error": "steal_opportunities must be a whole number between 0 and 14"}), 400
 
@@ -433,6 +436,7 @@ def api_create():
         cookies_enabled=cookies_enabled,
         game_mode=game_mode,
         steal_decrease=steal_decrease,
+        steal_penalty=steal_penalty,
         steal_opportunities=steal_opportunities,
     )
 
@@ -761,8 +765,8 @@ def on_host_judge(data):
     if team:
         if correct:
             team["score"] += room.available_points()
-        elif room.game_mode == "subtraction":
-            team["score"] -= room.current["points"]
+        else:
+            team["score"] -= room.wrong_points()
     if room.game_mode == "steal" and not correct:
         attempted = room.current["attempted_teams"]
         eligible = any(p["team"] not in attempted for p in room.players.values())
