@@ -36,7 +36,7 @@
   updateMode();
 
   let sets = [];
-  let selectedTheme = 'classic';
+  let selectedTheme = document.documentElement.dataset.theme;
 
   const themeDialog = document.getElementById('theme-dialog');
   const moreThemes = document.getElementById('more-themes');
@@ -68,7 +68,7 @@
   });
   document.getElementById('close-themes').addEventListener('click', () => themeDialog.close());
   swatches.forEach(button => button.addEventListener('click', () => selectTheme(button)));
-  selectTheme(swatches[0]);
+  selectTheme(themePicker.querySelector(`[data-theme-value="${selectedTheme}"]`));
 
   // Load question sets
   fetch('/api/question-sets')

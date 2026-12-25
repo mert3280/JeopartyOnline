@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="284" height="242" viewBox="0 0 284 242">
+  <g stroke="white" stroke-width="2" stroke-linecap="round">
+    <defs><path id="flake" d="M0-10V10 M-8.66-5 8.66 5 M-8.66 5 8.66-5"/></defs>
+    <use href="#flake" transform="translate(74 52) scale(.7)"/>
+    <use href="#flake" transform="translate(197 85) rotate(20) scale(1.4)"/>
+    <use href="#flake" transform="translate(32 158) rotate(10)"/>
+    <use href="#flake" transform="translate(135 204) scale(.8)"/>
+    <use href="#flake" transform="translate(252 185) rotate(15) scale(.55)"/>
+  </g>
+</svg>

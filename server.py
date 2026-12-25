@@ -28,6 +28,7 @@ eventlet.monkey_patch()  # must run before other imports for proper async behavi
 warnings.resetwarnings()
 
 import base64
+from datetime import date
 import io
 import json
 import os
@@ -392,7 +393,11 @@ def api_create():
         question_time = int(data.get("question_time") or 5)
     except (TypeError, ValueError):
         return jsonify({"error": "question_time must be between 1 and 120"}), 400
-    theme = (data.get("theme") or "classic").strip()
+    theme = (data.get("theme") or "").strip()
+    if not theme:
+        # Browsers send their local choice. Use server time for API clients that omit it.
+        today = date.today()
+        theme = "christmas" if (today.month, today.day) == (12, 25) else "classic"
     cookies_enabled = data.get("cookies_enabled", True)
     if not isinstance(cookies_enabled, bool):
         return jsonify({"error": "cookies_enabled must be true or false"}), 400
@@ -496,7 +501,7 @@ def play_page(code):
     room = registry.get(code)
     if not room:
         return redirect(url_for("join_page"))
-    return render_template("play.html", code=code)
+    return render_template("play.html", code=code, theme=room.theme)
 
 
 @app.route("/judge/<code>")

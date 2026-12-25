@@ -89,6 +89,7 @@
     window.addEventListener('resize', resize);
 
     const colors = getThemeColors();
+    const christmas = document.documentElement.dataset.theme === 'christmas';
     const pieces = [];
     const pieceCount = 180;
 
@@ -128,7 +129,13 @@
         ctx.translate(p.x, p.y);
         ctx.rotate(p.rot);
         ctx.fillStyle = p.color;
-        if (p.shape === 'circle') {
+        if (christmas && p.shape === 'circle') {
+          ctx.fillStyle = '#fff';
+          ctx.font = (p.w * 2) + 'px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('\u2744\ufe0e', 0, 0);
+        } else if (p.shape === 'circle') {
           ctx.beginPath();
           ctx.arc(0, 0, p.w / 2, 0, Math.PI * 2);
           ctx.fill();

@@ -7,6 +7,7 @@ import json
 import os
 import tempfile
 import unittest
+from datetime import date
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
@@ -422,8 +423,23 @@ class GameAndNetworkTests(unittest.TestCase):
         self.assertEqual((room.teams[0]["cookies_eaten"], room.teams[0]["cookie_bites"]), (0, 0))
         self.assertFalse(any(e["name"] == "cookie" for e in host.get_received()))
 
+    def test_christmas_default_and_theme_overrides(self):
+        for day, choice, expected in [
+            (24, None, "classic"), (25, None, "christmas"), (26, None, "classic"),
+            (25, "classic", "classic"), (25, "neon", "neon"), (26, "christmas", "christmas"),
+        ]:
+            with self.subTest(day=day, choice=choice), patch("server.date") as calendar:
+                calendar.today.return_value = date(2026, 12, day)
+                payload = {"question_set": "classic"}
+                if choice:
+                    payload["theme"] = choice
+                code = self.client.post("/api/create", json=payload).get_json()["code"]
+                self.assertEqual(server.registry.get(code).theme, expected)
+                page = self.client.get(f"/play/{code}").get_data(as_text=True)
+                self.assertIn(f'data-theme="{expected}"', page)
+
     def _new_game_without_teams(self):
-        response = self.client.post("/api/create", json={"question_set": "classic"})
+        response = self.client.post("/api/create", json={"question_set": "classic", "theme": "classic"})
         self.assertEqual(response.status_code, 200)
         game = response.get_json()
         self.assertEqual(server.registry.get(game["code"]).theme, "classic")
