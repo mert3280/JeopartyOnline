@@ -71,7 +71,7 @@ class GameRoom:
     questions: dict = field(default_factory=dict)  # {category: [{question, answer, points}, ...]}
     teams: list = field(default_factory=list)  # [{name, score}]
     question_time: int = 5
-    theme: str = "classic"  # classic | sunrise | neon
+    theme: str = "classic"
     cookies_enabled: bool = True  # lobby cookie mini-game and its rewards
     game_mode: str = "subtraction"
     steal_decrease: int = 25  # percentage of the original value per steal
@@ -140,6 +140,7 @@ class GameRoom:
             "steal_opportunities": self.steal_opportunities,
             "host_connected": self.host_sid is not None,
             "judge_connected": self.judge_sid is not None,
+            "judge_join_available": self.judge_join_available(),
             "screens_ready": self.screens_ready(),
             "current": current,
             "palette": TEAM_COLORS,
@@ -165,8 +166,11 @@ class GameRoom:
         state = self.public_state()
         if self.game_mode != "steal" and self.current and state["current"] is not None:
             state["current"]["answer"] = self.current["answer"]
-        state["judge_requests"] = list(self.judge_requests.values())
+        state["judge_requests"] = list(self.judge_requests.values()) if self.judge_join_available() else []
         return state
+
+    def judge_join_available(self):
+        return self.game_mode == "steal" and self.phase == "lobby" and self.judge_sid is None
 
     def judge_state(self):
         state = self.public_state()

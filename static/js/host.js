@@ -334,19 +334,27 @@
     if (!state) return;
     const steal = state.game_mode === 'steal';
     const judgePanel = document.getElementById('judge-panel');
-    const panelParent = state.current ? qModalCard : document.getElementById('host-main');
-    if (judgePanel.parentElement !== panelParent) panelParent.prepend(judgePanel);
-    document.getElementById('judge-panel').hidden = !steal;
+    judgePanel.hidden = !steal || state.phase !== 'lobby';
     document.getElementById('judge-status').textContent = state.judge_connected
       ? 'Private host screen connected. Answers and judging controls appear there.'
       : 'Waiting for the private host screen. Scan the lobby QR, choose Host (judge), then approve its pairing code here. Play pauses if either screen disconnects.';
     const requests = document.getElementById('judge-requests');
-    requests.replaceChildren(...(state.judge_requests || []).map(pairingCode => {
-      const button = document.createElement('button');
-      button.className = 'btn btn-secondary';
-      button.textContent = `Approve host ${pairingCode}`;
-      button.addEventListener('click', () => socket.emit('host:approve_judge', { code, pairing_code: pairingCode }));
-      return button;
+    requests.replaceChildren(...(state.judge_join_available ? state.judge_requests || [] : []).map(pairingCode => {
+      const request = document.createElement('div');
+      request.className = 'q-controls';
+      const label = document.createElement('span');
+      label.textContent = `Host request ${pairingCode}`;
+      request.append(label);
+      [['Approve host', 'approve', 'btn-secondary'], ['Deny host', 'deny', 'btn-danger']].forEach(([text, action, style]) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = `btn ${style}`;
+        button.textContent = text;
+        button.setAttribute('aria-label', `${text} ${pairingCode}`);
+        button.addEventListener('click', () => socket.emit(`host:${action}_judge`, { code, pairing_code: pairingCode }));
+        request.append(button);
+      });
+      return request;
     }));
     setNameEl.textContent = state.set_name ? `· ${state.set_name}` : '';
     renderScores();
@@ -476,6 +484,7 @@
     const cur = state.current;
     if (!cur) return;
     qCategory.textContent = cur.category;
+    document.getElementById('time-up').hidden = state.phase !== 'reveal' || !cur.buzzed_team;
     const steal = state.game_mode === 'steal';
     qPoints.textContent = `${cur.available_points} pts${steal ? ` · original ${cur.points}` : ''}`;
     qText.textContent = cur.question;
@@ -492,7 +501,6 @@
     } else {
       stopTimer();
       qTimer.textContent = '';
-      qTimer.classList.remove('expired');
       if (state.phase === 'question') timerKey = null;
     }
 
@@ -548,7 +556,6 @@
       const remaining = Math.max(0, total - elapsed);
       const secs = Math.ceil(remaining / 1000);
       qTimer.textContent = secs;
-      qTimer.classList.toggle('expired', remaining <= 0);
       if (remaining <= 0) stopTimer();
     };
     update();

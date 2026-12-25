@@ -5,7 +5,7 @@
   const el = id => document.getElementById(id);
   let token = null;
   let state = null;
-  let replaced = false;
+  let denied = false;
   try { token = localStorage.getItem(tokenKey); } catch (e) { /* use in-memory token */ }
 
   function hideQuestion() {
@@ -16,14 +16,15 @@
   }
 
   socket.on('connect', () => {
-    if (replaced) return;
+    if (denied) return;
     el('judge-connection').textContent = 'Connecting private host screen…';
     socket.emit('judge:join', { code, judge_token: token });
   });
   socket.on('disconnect', () => {
     hideQuestion();
-    el('judge-connection').textContent = replaced
-      ? 'Another private host screen took over. Rejoin to request approval again.'
+    el('judge-pairing').hidden = true;
+    el('judge-connection').textContent = denied
+      ? 'Host request denied.'
       : 'Reconnecting… Play pauses until both host screens are connected.';
   });
   socket.on('judge:pending', data => {
@@ -38,17 +39,18 @@
     el('judge-pairing').hidden = true;
     el('judge-error').hidden = true;
   });
-  socket.on('judge:replaced', () => {
-    replaced = true;
+  function showConnectionError(data) {
     hideQuestion();
-    socket.disconnect();
-  });
-  socket.on('error', data => {
-    hideQuestion();
+    el('judge-pairing').hidden = true;
     el('judge-connection').textContent = 'Unable to connect.';
     el('judge-error').textContent = data.message || 'Connection failed.';
     el('judge-error').hidden = false;
+  }
+  socket.on('judge:denied', data => {
+    denied = true;
+    showConnectionError(data);
   });
+  socket.on('error', showConnectionError);
   ['game:cancelled', 'game:ended'].forEach(event => socket.on(event, () => {
     try { localStorage.removeItem(tokenKey); } catch (e) { /* storage blocked */ }
     window.location.href = '/join';
@@ -71,6 +73,7 @@
       return;
     }
     el('judge-category').textContent = cur.category;
+    el('time-up').hidden = state.phase !== 'reveal' || !cur.buzzed_team;
     el('judge-points').textContent = `${cur.available_points} pts · original ${cur.points}`;
     el('judge-clue').textContent = cur.question;
     el('judge-answer').textContent = `Answer: ${cur.answer}`;

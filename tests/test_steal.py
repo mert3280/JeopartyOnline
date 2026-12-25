@@ -214,19 +214,127 @@ class StealTests(unittest.TestCase):
         replacement.emit("host:judge", {"code": self.code, "correct": True})
         self.assertEqual(self.room.teams[0]["score"], 0)
 
-    def test_replacing_judge_revokes_old_socket_and_token(self):
+    def test_board_can_deny_one_request_without_affecting_another(self):
+        self.judge.emit("judge:join", {"code": self.code})
+        denied_code = next(iter(self.room.judge_requests.values()))
+        other = self.client()
+        other.emit("judge:join", {"code": self.code})
+        other_code = next(value for value in self.room.judge_requests.values() if value != denied_code)
+        self.judge.get_received()
+        self.board.emit("host:deny_judge", {"code": self.code, "pairing_code": denied_code})
+        self.assertEqual(list(self.room.judge_requests.values()), [other_code])
+        self.assertIn("judge:denied", [e["name"] for e in self.judge.get_received()])
+        self.assertIsNone(self.room.judge_sid)
+        self.board.emit("host:approve_judge", {"code": self.code, "pairing_code": denied_code})
+        self.assertIsNone(self.room.judge_sid)
+        self.board.emit("host:approve_judge", {"code": self.code, "pairing_code": other_code})
+        self.assertIsNotNone(self.room.judge_sid)
+
+    def test_players_and_requesting_judge_cannot_deny_requests(self):
+        self.judge.emit("judge:join", {"code": self.code})
+        pairing_code = next(iter(self.room.judge_requests.values()))
+        for client in (self.judge, *self.players):
+            client.emit("host:deny_judge", {"code": self.code, "pairing_code": pairing_code})
+        self.assertEqual(list(self.room.judge_requests.values()), [pairing_code])
+        self.board.emit("host:deny_judge", {"code": self.code, "pairing_code": "missing"})
+        self.assertEqual(list(self.room.judge_requests.values()), [pairing_code])
+        self.assertNotIn("judge:denied", [e["name"] for e in self.judge.get_received()])
+
+    def test_approving_one_judge_denies_other_pending_requests(self):
+        pending = self.client()
+        pending.emit("judge:join", {"code": self.code})
+        stale_code = next(iter(self.room.judge_requests.values()))
+        pending.get_received()
+        self.pair()
+        approved_sid = self.room.judge_sid
+        self.assertFalse(self.room.judge_requests)
+        self.assertFalse(self.room.public_state()["judge_join_available"])
+        self.assertEqual(self.room.host_state()["judge_requests"], [])
+        self.assertIn("judge:denied", [e["name"] for e in pending.get_received()])
+        self.board.emit("host:approve_judge", {"code": self.code, "pairing_code": stale_code})
+        self.assertEqual(self.room.judge_sid, approved_sid)
+
+    def test_second_judge_cannot_replace_connected_judge_even_with_same_token(self):
         token = self.pair()
-        old = self.judge
+        approved_sid = self.room.judge_sid
+        intruder = self.client()
+        for phase in ("lobby", "board", "question", "buzzed", "reveal", "ended"):
+            for credential in (None, token):
+                with self.subTest(phase=phase, credential=bool(credential)):
+                    self.room.phase = phase
+                    self.board.get_received()
+                    intruder.emit("judge:join", {"code": self.code, "judge_token": credential})
+                    self.assertEqual(self.room.judge_sid, approved_sid)
+                    self.assertEqual(server.registry.sid_to_judge, {approved_sid: self.code})
+                    self.assertFalse(self.room.judge_requests)
+                    self.assertEqual([e["name"] for e in intruder.get_received()], ["error"])
+                    self.assertFalse(self.board.get_received())
+
+    def test_new_judge_is_blocked_after_start_even_if_approved_screen_disconnects(self):
+        token = self.pair()
+        self.pick()
+        self.judge.disconnect()
+        intruder = self.client()
+        for phase in ("board", "question", "buzzed", "reveal", "ended"):
+            with self.subTest(phase=phase):
+                self.room.phase = phase
+                self.board.get_received()
+                intruder.emit("judge:join", {"code": self.code, "judge_token": "invalid"})
+                self.assertIsNone(self.room.judge_sid)
+                self.assertFalse(self.room.judge_requests)
+                self.assertFalse(self.room.public_state()["judge_join_available"])
+                self.assertEqual([e["name"] for e in intruder.get_received()], ["error"])
+                self.assertFalse(self.board.get_received())
+        # The approved screen retains its reconnect path during play.
+        self.room.phase = "question"
+        intruder.emit("judge:join", {"code": self.code, "judge_token": token})
+        self.assertTrue(self.room.screens_ready())
+        self.assertIn("judge:approved", [e["name"] for e in intruder.get_received()])
+
+    def test_stale_pairing_cannot_be_approved_after_start(self):
+        self.pair()
+        self.pick()
+        self.judge.disconnect()
+        pending = self.client()
+        # Simulate a stale lobby request arriving at the board after start.
+        self.room.judge_requests[pending.eio_sid] = "STALE"
+        self.board.emit("host:approve_judge", {"code": self.code, "pairing_code": "STALE"})
+        self.assertIsNone(self.room.judge_sid)
+        self.assertEqual(self.room.host_state()["judge_requests"], [])
+        self.assertNotIn("judge:approved", [e["name"] for e in pending.get_received()])
+
+    def test_lobby_replacement_requires_disconnect_and_revokes_old_token(self):
+        token = self.pair()
+        self.judge.disconnect()
+        self.assertTrue(self.room.public_state()["judge_join_available"])
+        self.judge = self.client()
+        self.pair()
+        self.assertNotEqual(self.room.judge_token, token)
+        self.judge.disconnect()
+        old = self.client()
+        old.emit("judge:join", {"code": self.code, "judge_token": token})
+        self.assertIsNone(self.room.judge_sid)
+        self.assertIn("judge:pending", [e["name"] for e in old.get_received()])
         self.judge = self.client()
         self.pair()
         self.pick()
         self.buzz(0)
         old.emit("host:judge", {"code": self.code, "correct": True})
         self.assertEqual(self.room.teams[0]["score"], 0)
-        old.emit("judge:join", {"code": self.code, "judge_token": token})
-        self.assertNotEqual(self.room.judge_sid, next(iter(self.room.judge_requests)))
         self.judge_answer(True)
         self.assertEqual(self.room.teams[0]["score"], 100)
+
+    def test_join_page_subscribers_see_host_option_close_and_players_can_still_join(self):
+        visitor = self.client()
+        visitor.emit("player:request_state", {"code": self.code})
+        state = next(e["args"][0] for e in visitor.get_received() if e["name"] == "state")
+        self.assertTrue(state["judge_join_available"])
+        self.pair()
+        states = [e["args"][0] for e in visitor.get_received() if e["name"] == "state"]
+        self.assertFalse(states[-1]["judge_join_available"])
+        self.pick()
+        visitor.emit("player:join", {"code": self.code, "name": "Late player", "team": "A"})
+        self.assertIn("joined", [e["name"] for e in visitor.get_received()])
 
     def test_skip_consumes_tile_without_awarding_and_resets_attempts(self):
         self.pair()

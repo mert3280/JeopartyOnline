@@ -338,6 +338,7 @@
     playStatus.hidden = true;
     playQuestion.hidden = false;
     qCat.textContent = cur.category;
+    document.getElementById('time-up').hidden = state.phase !== 'reveal' || !cur.buzzed_team;
     qPts.textContent = `${cur.available_points} pts`;
     qText.textContent = cur.question;
 

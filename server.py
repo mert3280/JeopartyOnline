@@ -102,9 +102,12 @@ def healthz():
     })
 
 
+THEMES = ("classic", "neon", "sherbert", "christmas", "summer", "nature")
+
+
 @app.route("/create")
 def create_page():
-    return render_template("create.html")
+    return render_template("create.html", themes=THEMES)
 
 
 @app.route("/question-sets")
@@ -409,7 +412,9 @@ def api_create():
         return jsonify({"error": "team names must be unique"}), 400
     if question_time < 1 or question_time > 120:
         return jsonify({"error": "question_time must be between 1 and 120"}), 400
-    if theme not in {"classic", "sunrise", "neon"}:
+    if theme == "sunrise":
+        theme = "sherbert"
+    if theme not in THEMES:
         theme = "classic"
 
     try:
@@ -587,38 +592,63 @@ def on_judge_join(data):
     if request.sid == room.host_sid or request.sid in registry.sid_to_player:
         emit("error", {"message": "Open the private host screen in a separate screen or tab."})
         return
-    join_room(f"judges:{code}")
+    if room.judge_sid is not None and room.judge_sid != request.sid:
+        emit("error", {"message": "A private host screen is already connected. Only one is allowed."})
+        return
     token = (data or {}).get("judge_token")
     if isinstance(token, str) and secrets.compare_digest(token.encode("utf-8"), room.judge_token.encode("utf-8")):
+        join_room(f"judges:{code}")
         _attach_judge(room, request.sid)
         return
+    if not room.judge_join_available():
+        emit("error", {"message": "New private host screens can only join before the game starts. Reconnect the approved screen."})
+        return
+    join_room(f"judges:{code}")
     pairing_code = room.judge_requests.setdefault(request.sid, secrets.token_hex(3).upper())
     emit("judge:pending", {"pairing_code": pairing_code})
     broadcast_state(room)
 
 
 def _attach_judge(room, sid):
-    previous = room.judge_sid
-    if previous and previous != sid:
-        registry.sid_to_judge.pop(previous, None)
-        socketio.emit("judge:replaced", {}, room=previous)
+    if room.judge_sid is not None and room.judge_sid != sid:
+        return
     room.judge_requests.pop(sid, None)
     room.judge_sid = sid
     registry.sid_to_judge[sid] = room.code
+    _deny_judge_requests(room, "Another private host screen was approved. Only one is allowed.")
     socketio.emit("judge:approved", {"judge_token": room.judge_token}, room=sid)
     broadcast_state(room)
+
+
+def _deny_judge_requests(room, message):
+    for sid in room.judge_requests:
+        socketio.emit("judge:denied", {"message": message}, room=sid)
+    room.judge_requests.clear()
 
 
 @socketio.on("host:approve_judge")
 def on_approve_judge(data):
     room = registry.get((data or {}).get("code"))
-    if not room or room.host_sid != request.sid or room.game_mode != "steal":
+    if not room or room.host_sid != request.sid or not room.judge_join_available():
         return
     pairing_code = (data or {}).get("pairing_code")
     sid = next((sid for sid, value in room.judge_requests.items() if value == pairing_code), None)
     if sid and sid != room.host_sid and sid not in registry.sid_to_player:
         room.judge_token = secrets.token_urlsafe(24)
         _attach_judge(room, sid)
+
+
+@socketio.on("host:deny_judge")
+def on_deny_judge(data):
+    room = registry.get((data or {}).get("code"))
+    if not room or room.host_sid != request.sid or not room.judge_join_available():
+        return
+    pairing_code = (data or {}).get("pairing_code")
+    sid = next((sid for sid, value in room.judge_requests.items() if value == pairing_code), None)
+    if sid:
+        del room.judge_requests[sid]
+        socketio.emit("judge:denied", {"message": "The game board denied your host request."}, room=sid)
+        broadcast_state(room)
 
 
 @socketio.on("host:start_game")
@@ -632,6 +662,7 @@ def on_host_start(data):
         return
     if room.phase == "lobby" and room.players:
         room.phase = "board"
+        _deny_judge_requests(room, "The game has started. New private host screens can no longer join.")
         broadcast_state(room)
 
 

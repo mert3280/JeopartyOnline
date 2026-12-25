@@ -23,19 +23,25 @@
     <form id="create-form" class="stack">
       <div class="field">
         <label class="label">Theme</label>
+        {% macro swatch(theme) %}
+          <button type="button" class="theme-swatch" data-theme-value="{{ theme }}">
+            <span class="theme-swatch-preview" data-theme="{{ theme }}"></span>
+            {{ theme|capitalize }}
+          </button>
+        {% endmacro %}
         <div id="theme-picker" class="theme-picker">
-          <button type="button" class="theme-swatch" data-theme-value="classic">
-            <div class="theme-swatch-preview"></div>
-            Classic
+          {% for theme in themes[:2] %}{{ swatch(theme) }}{% endfor %}
+          <button type="button" class="theme-swatch" id="more-themes" aria-haspopup="dialog" aria-controls="theme-dialog">
+            <span class="theme-swatch-preview" aria-hidden="true"></span>
+            More
           </button>
-          <button type="button" class="theme-swatch" data-theme-value="sunrise">
-            <div class="theme-swatch-preview"></div>
-            Sunrise
-          </button>
-          <button type="button" class="theme-swatch" data-theme-value="neon">
-            <div class="theme-swatch-preview"></div>
-            Neon
-          </button>
+          <dialog id="theme-dialog" aria-labelledby="theme-title">
+            <h2 id="theme-title">More themes</h2>
+            <button type="button" id="close-themes" aria-label="Close themes">&times;</button>
+            <div class="theme-picker">
+              {% for theme in themes[2:] %}{{ swatch(theme) }}{% endfor %}
+            </div>
+          </dialog>
         </div>
         <div class="hint">Pick the look — players will see this too.</div>
       </div>

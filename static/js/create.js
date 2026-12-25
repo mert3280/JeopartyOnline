@@ -32,21 +32,37 @@
   let sets = [];
   let selectedTheme = 'classic';
 
-  // Theme picker — live preview
-  if (themePicker) {
-    themePicker.querySelectorAll('.theme-swatch').forEach(swatch => {
-      swatch.addEventListener('click', () => {
-        const theme = swatch.dataset.themeValue;
-        selectedTheme = theme;
-        document.documentElement.setAttribute('data-theme', theme);
-        themePicker.querySelectorAll('.theme-swatch').forEach(s => s.classList.remove('selected'));
-        swatch.classList.add('selected');
-      });
-    });
-    // Mark default selection
-    const defaultSwatch = themePicker.querySelector('.theme-swatch[data-theme-value="classic"]');
-    if (defaultSwatch) defaultSwatch.classList.add('selected');
+  const themeDialog = document.getElementById('theme-dialog');
+  const moreThemes = document.getElementById('more-themes');
+  const morePreview = moreThemes.querySelector('.theme-swatch-preview');
+  const swatches = themePicker.querySelectorAll('[data-theme-value]');
+
+  function selectTheme(swatch) {
+    selectedTheme = swatch.dataset.themeValue;
+    document.documentElement.dataset.theme = selectedTheme;
+    swatches.forEach(button => button.setAttribute('aria-pressed', button === swatch));
+
+    const fromDialog = themeDialog.contains(swatch);
+    moreThemes.classList.toggle('selected', fromDialog);
+    moreThemes.setAttribute('aria-label', fromDialog
+      ? 'More themes, selected ' + swatch.textContent.trim()
+      : 'More themes');
+    if (fromDialog) {
+      morePreview.dataset.theme = selectedTheme;
+      themeDialog.close();
+    } else {
+      delete morePreview.dataset.theme;
+    }
   }
+
+  moreThemes.addEventListener('click', () => {
+    themeDialog.showModal();
+    const current = themeDialog.querySelector('[aria-pressed="true"]');
+    (current || themeDialog.querySelector('[data-theme-value]')).focus();
+  });
+  document.getElementById('close-themes').addEventListener('click', () => themeDialog.close());
+  swatches.forEach(button => button.addEventListener('click', () => selectTheme(button)));
+  selectTheme(swatches[0]);
 
   // Load question sets
   fetch('/api/question-sets')

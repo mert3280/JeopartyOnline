@@ -183,8 +183,10 @@ Steal requires **two connected host screens**:
 1. Keep the original board screen visible to players.
 2. On a private phone, tablet, or second browser screen, scan the lobby QR
    or enter the game code, choose **Host (judge)**, and continue.
-3. Match its pairing code and click **Approve host** on the board. Approval
-   keeps someone who only knows the game code from seeing private answers.
+3. Match its pairing code and click **Approve host** on the board. Use **Deny host**
+   if the code does not match or you do not recognize the request. Approval keeps
+   someone who only knows the game code from seeing private answers. Only one
+   private host screen can connect; approving one closes all other pending requests.
 4. Start the game from the board. The private host sees the current answer
    immediately and uses **Correct** or **Wrong** after a team buzzes. The answer
    timer marks time up; the judge still decides whether the answer was correct.
@@ -192,7 +194,9 @@ Steal requires **two connected host screens**:
 Answers are never included in board or player game-state messages in Steal,
 including after time expires. Starting, selecting questions, buzzing, and judging
 require both screens to be connected. A disconnected private host reconnects
-automatically using its saved credential; a new device needs board approval.
+automatically using its saved credential. New private host screens can only be
+approved in the lobby, before the game starts. Once play begins, the host join
+option and pairing panel disappear; only the previously approved screen can reconnect.
 Either host screen can **Skip question** to consume the tile without changing
 scores, including when nobody buzzes. The board can also skip in Subtraction.
 
